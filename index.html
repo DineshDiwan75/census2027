@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a2744">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Census 2027">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Census of India 2027 — Phase 1</title>
+<style>
+  /* ── Reset & Base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #1a2744;
+    --navy2: #243460;
+    --orange: #c45c1a;
+    --orange-lt: #fdf0e8;
+    --orange-mid: #e8803a;
+    --green: #0f6e56;
+    --green-lt: #eafaf1;
+    --red: #b91c1c;
+    --red-lt: #fef2f2;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-400: #9ca3af;
+    --gray-500: #6b7280;
+    --gray-700: #374151;
+    --gray-900: #111827;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 1px 3px rgba(0,0,0,.1);
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  html, body { height: 100%; font-family: var(--font); background: var(--gray-100); color: var(--gray-900); }
+  body { display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; position: relative; }
+
+  /* ── Top Bar ── */
+  #topbar {
+    background: var(--navy);
+    color: #fff;
+    padding: 12px 16px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  #topbar h1 { font-size: 14px; font-weight: 600; line-height: 1.2; }
+  #topbar p  { font-size: 11px; opacity: .65; margin-top: 1px; }
+  #sync-badge {
+    font-size: 11px; padding: 4px 10px; border-radius: 20px;
+    border: 1px solid #fff3; white-space: nowrap; display: flex; align-items: center; gap: 5px;
+  }
+  #sync-badge.online  { background: #0f6e5640; color: #6ee7b7; border-color: #0f6e5660; }
+  #sync-badge.offline { background: #b45c1a40; color: #fcd34d; border-color: #c45c1a60; }
+  #sync-badge .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  #sync-badge.online  .dot { background: #34d399; animation: blink 2s infinite; }
+  #sync-badge.offline .dot { background: #fbbf24; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ── Progress ── */
+  #prog-wrap { background: var(--navy2); height: 4px; }
+  #prog-bar   { height: 4px; background: var(--orange-mid); transition: width .35s ease; }
+
+  /* ── Phase Tabs ── */
+  #phase-tabs {
+    display: flex; background: #fff;
+    border-bottom: 1px solid var(--gray-200);
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  #phase-tabs::-webkit-scrollbar { display: none; }
+  .ptab {
+    flex: 0 0 auto; padding: 9px 12px; font-size: 11px; text-align: center;
+    cursor: pointer; color: var(--gray-500); border-bottom: 2px solid transparent;
+    transition: all .18s; white-space: nowrap; min-width: 60px;
+  }
+  .ptab.active { color: var(--orange); border-bottom-color: var(--orange); font-weight: 600; }
+  .ptab .tnum { display: block; font-size: 17px; margin-bottom: 1px; }
+
+  /* ── Main Content ── */
+  #main { flex: 1; overflow-y: auto; padding: 14px 12px 80px; -webkit-overflow-scrolling: touch; }
+
+  /* ── Section Header ── */
+  .sec-hd { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .sec-icon { width: 36px; height: 36px; border-radius: var(--radius-sm); background: var(--orange-lt); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .sec-title { font-size: 15px; font-weight: 600; color: var(--gray-900); }
+  .sec-sub   { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
+
+  /* ── Info Notes ── */
+  .info-note {
+    background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius-sm);
+    padding: 9px 12px; font-size: 12px; color: #1e40af;
+    display: flex; gap: 7px; align-items: flex-start; margin-bottom: 12px;
+  }
+  .offline-note {
+    background: #fffbeb; border: 1px solid #fde68a; border-radius: var(--radius-sm);
+    padding: 9px 12px; font-size: 12px; color: #92400e;
+    display: flex; gap: 7px; align-items: flex-start; margin-bottom: 12px;
+  }
+
+  /* ── Question Card ── */
+  .q-card {
+    background: #fff; border: 1px solid var(--gray-200);
+    border-radius: var(--radius); padding: 13px 14px; margin-bottom: 10px;
+    box-shadow: var(--shadow);
+  }
+  .q-meta { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; flex-wrap: wrap; }
+  .q-num  { background: var(--navy); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
+  .q-done { color: var(--green); font-size: 11px; font-weight: 500; }
+  .q-req  { color: var(--red); font-size: 11px; }
+  .q-text { font-size: 13.5px; font-weight: 500; color: var(--gray-900); line-height: 1.4; margin-bottom: 10px; }
+
+  /* ── Option Buttons ── */
+  .opts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .opts-grid.single-col { grid-template-columns: 1fr; }
+  .opt-btn {
+    border: 1px solid var(--gray-200); background: var(--gray-50);
+    border-radius: var(--radius-sm); padding: 8px 10px;
+    cursor: pointer; font-size: 12px; color: var(--gray-700);
+    text-align: left; display: flex; align-items: center; gap: 7px;
+    line-height: 1.3; transition: all .14s; -webkit-tap-highlight-color: transparent;
+  }
+  .opt-btn:active { transform: scale(.98); }
+  .opt-btn.sel {
+    background: var(--orange-lt); border-color: var(--orange);
+    color: var(--orange); font-weight: 500;
+  }
+  .opt-code {
+    min-width: 22px; height: 22px; border-radius: 4px;
+    background: var(--gray-200); color: var(--gray-500);
+    font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all .14s;
+  }
+  .opt-btn.sel .opt-code { background: var(--orange); color: #fff; }
+
+  /* ── Text / Number Inputs ── */
+  .q-input {
+    width: 100%; border: 1px solid var(--gray-300); border-radius: var(--radius-sm);
+    padding: 9px 11px; font-size: 13px; color: var(--gray-900);
+    background: var(--gray-50); outline: none; transition: border .15s;
+    -webkit-appearance: none;
+  }
+  .q-input:focus { border-color: var(--orange); background: #fff; }
+
+  /* ── Meta Grid ── */
+  .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .meta-field { background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius-sm); padding: 10px 12px; }
+  .meta-lbl { font-size: 11px; color: var(--gray-500); margin-bottom: 4px; }
+  .meta-val { font-size: 13px; font-weight: 600; color: var(--gray-900); }
+
+  /* ── Nav Row ── */
+  .nav-row { display: flex; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--gray-200); }
+  .btn { flex: 1; padding: 11px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--gray-200); transition: all .15s; -webkit-tap-highlight-color: transparent; }
+  .btn-back { background: var(--gray-100); color: var(--gray-700); }
+  .btn-next { background: var(--orange); color: #fff; border-color: var(--orange); }
+  .btn-next:active { background: #a34d15; }
+  .btn-submit { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .btn-submit:active { background: #0d1a33; }
+
+  /* ── Review ── */
+  .review-scroll { max-height: 260px; overflow-y: auto; border: 1px solid var(--gray-200); border-radius: var(--radius-sm); }
+  .review-row {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 8px 12px; border-bottom: 1px solid var(--gray-100); gap: 10px;
+  }
+  .review-row:last-child { border-bottom: none; }
+  .rq { font-size: 12px; color: var(--gray-500); flex: 1; line-height: 1.3; }
+  .ra { font-size: 12px; font-weight: 600; color: var(--gray-900); text-align: right; max-width: 55%; line-height: 1.3; }
+  .r-code { font-size: 10px; background: var(--orange-lt); color: var(--orange); padding: 1px 5px; border-radius: 3px; margin-left: 5px; }
+
+  /* ── Pending Queue Badge ── */
+  #pending-bar {
+    background: var(--red-lt); border: 1px solid #fecaca; border-radius: var(--radius-sm);
+    padding: 9px 12px; font-size: 12px; color: var(--red); margin-bottom: 12px;
+    display: none; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  #pending-bar.show { display: flex; }
+  #sync-now-btn {
+    background: var(--red); color: #fff; border: none; border-radius: var(--radius-sm);
+    padding: 5px 12px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+
+  /* ── Success Screen ── */
+  .success-wrap { text-align: center; padding: 30px 16px; }
+  .success-icon { width: 64px; height: 64px; border-radius: 50%; background: var(--green-lt); display: flex; align-items: center; justify-content: center; font-size: 30px; margin: 0 auto 16px; }
+  .success-title { font-size: 17px; font-weight: 700; color: var(--gray-900); margin-bottom: 6px; }
+  .success-sub { font-size: 13px; color: var(--gray-500); margin-bottom: 16px; line-height: 1.5; }
+  .success-tag { display: inline-block; background: var(--green-lt); color: var(--green); border: 1px solid #a7f3d0; border-radius: var(--radius-sm); padding: 6px 14px; font-size: 12px; font-weight: 600; margin-bottom: 16px; }
+  .saved-locally-tag { display: inline-block; background: var(--orange-lt); color: var(--orange); border: 1px solid #fed7aa; border-radius: var(--radius-sm); padding: 6px 14px; font-size: 12px; font-weight: 600; margin-bottom: 16px; }
+
+  /* ── Pending List ── */
+  .pending-list { text-align: left; }
+  .pending-item { background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .pending-item .pi-info { font-size: 12px; color: var(--gray-700); }
+  .pending-item .pi-ts { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+  .pi-badge { font-size: 10px; padding: 3px 8px; border-radius: 20px; }
+  .pi-badge.pending { background: var(--orange-lt); color: var(--orange); }
+  .pi-badge.sent { background: var(--green-lt); color: var(--green); }
+
+  /* ── Spinner ── */
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid #fff4; border-top-color: #fff; border-radius: 50%; animation: spin .6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--gray-900); color: #fff; padding: 10px 18px; border-radius: 20px;
+    font-size: 13px; z-index: 9999; transition: transform .3s ease; white-space: nowrap;
+    max-width: 90vw; text-align: center;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  #toast.success-toast { background: var(--green); }
+  #toast.error-toast   { background: var(--red); }
+
+  /* ── Completed counter ── */
+  .completed-counter { background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; display: flex; gap: 0; }
+  .cc-item { flex: 1; text-align: center; border-right: 1px solid var(--gray-200); }
+  .cc-item:last-child { border-right: none; }
+  .cc-num { font-size: 22px; font-weight: 700; color: var(--navy); }
+  .cc-lbl { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+
+  .btn-view-pending { background: var(--gray-100); color: var(--gray-700); border-color: var(--gray-200); font-size: 12px; padding: 8px 14px; }
+</style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<div id="topbar">
+  <div>
+    <h1>Census of India 2027</h1>
+    <p id="topbar-sub">Phase 1 · Houselisting &amp; Housing</p>
+  </div>
+  <div id="sync-badge" class="offline">
+    <span class="dot"></span>
+    <span id="sync-text">Offline</span>
+  </div>
+</div>
+
+<!-- Progress Bar -->
+<div id="prog-wrap"><div id="prog-bar" style="width:5%"></div></div>
+
+<!-- Phase Tabs -->
+<div id="phase-tabs">
+  <div class="ptab active" onclick="goPhase(0)"><span class="tnum">①</span>Setup</div>
+  <div class="ptab" onclick="goPhase(1)"><span class="tnum">②</span>Housing</div>
+  <div class="ptab" onclick="goPhase(2)"><span class="tnum">③</span>Amenities</div>
+  <div class="ptab" onclick="goPhase(3)"><span class="tnum">④</span>Assets</div>
+  <div class="ptab" onclick="goPhase(4)"><span class="tnum">⑤</span>Review</div>
+</div>
+
+<!-- Pending Queue Bar -->
+<div id="pending-bar">
+  <span id="pending-count-text">📤 0 records pending sync</span>
+  <button id="sync-now-btn" onclick="syncPending()">Sync Now</button>
+</div>
+
+<!-- Main Content -->
+<div id="main"></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// CONFIGURATION — Update this URL after deploying Google Apps Script
+// ═══════════════════════════════════════════════════════════════
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyTSkPCwZyNjkOhCBKm-ihaiRzZveqK-00OIxwNITh9EThDbJraTVscB8X-VL9flCDY/exec';
+
+// ═══════════════════════════════════════════════════════════════
+// DATA DEFINITIONS
+// ═══════════════════════════════════════════════════════════════
+const PHASES = [
+  { label:'Setup',    icon:'🏛️', desc:'Location & household identifiers' },
+  { label:'Housing',  icon:'🏠', desc:'Q1–Q10: Building & structure details' },
+  { label:'Amenities',icon:'💧', desc:'Q11–Q25: Water, sanitation & energy' },
+  { label:'Assets',   icon:'📱', desc:'Q26–Q33: Devices, vehicles & connectivity' },
+  { label:'Review',   icon:'✅', desc:'Verify all entries before submitting' }
+];
+
+const QUESTIONS = [
+  // ── PHASE 1 — Housing Structure ──
+  { ph:1, id:'q1', num:'1', text:'Ownership status of this house', type:'opts', opts:[
+    {l:'Owned',c:1},{l:'Rented',c:2},{l:'Any other',c:3}
+  ]},
+  { ph:1, id:'q2', num:'2', text:'Number of dwelling rooms (excluding kitchen, bathroom, latrine, store room)', type:'num' },
+  { ph:1, id:'q3', num:'3', text:'Number of married couples living in this household', type:'num' },
+  { ph:1, id:'q4', num:'4', text:'Predominant material of FLOOR', type:'opts', opts:[
+    {l:'Mud / unburnt brick',c:1},{l:'Wood / bamboo',c:2},{l:'Burnt brick',c:3},
+    {l:'Stone',c:4},{l:'Cement',c:5},{l:'Mosaic / floor tiles',c:6},{l:'Any other',c:7}
+  ]},
+  { ph:1, id:'q5', num:'5', text:'Predominant material of WALL', type:'opts', opts:[
+    {l:'Grass/thatch/bamboo/mud',c:1},{l:'Plastic/polythene',c:2},{l:'Mud/unburnt brick',c:3},
+    {l:'Stone not packed with mortar',c:4},{l:'Stone packed with mortar',c:5},
+    {l:'G.I./metal/asbestos sheets',c:6},{l:'Burnt brick',c:7},
+    {l:'Concrete',c:8},{l:'Any other',c:9},{l:'Vacant',c:0}
+  ]},
+  { ph:1, id:'q6', num:'6', text:'Predominant material of ROOF', type:'opts', opts:[
+    {l:'Grass/thatch/bamboo/wood/mud',c:1},{l:'Plastic/polythene',c:2},
+    {l:'Hand made tiles',c:3},{l:'Machine made tiles',c:4},{l:'Burnt brick',c:5},
+    {l:'Stone',c:6},{l:'G.I./metal/asbestos sheets',c:7},{l:'Concrete',c:8},{l:'Any other',c:9}
+  ]},
+  { ph:1, id:'q7', num:'7', text:'Use of census house', type:'opts', opts:[
+    {l:'Residence',c:1},{l:'Residence-cum-other use',c:2},{l:'Shop/office',c:3},
+    {l:'School/college etc.',c:4},{l:'Hotel/lodge',c:5},{l:'Hospital/dispensary',c:6},
+    {l:'Factory/workshop',c:7},{l:'Place of worship',c:8},
+    {l:'Other non-residential use',c:9},{l:'Vacant',c:0}
+  ]},
+  { ph:1, id:'q8', num:'8', text:'Condition of this census house', type:'opts', opts:[
+    {l:'Good',c:1},{l:'Livable',c:2},{l:'Dilapidated',c:3}
+  ]},
+  { ph:1, id:'q9', num:'9', text:'Name of head of household', type:'text' },
+  { ph:1, id:'q10', num:'10', text:'Total persons normally residing in this household', type:'num' },
+
+  // ── PHASE 2 — Amenities ──
+  { ph:2, id:'q11', num:'11', text:'Sex of head of household', type:'opts', opts:[
+    {l:'Male',c:1},{l:'Female',c:2},{l:'Transgender person',c:3}
+  ]},
+  { ph:2, id:'q12', num:'12', text:'Social category', type:'opts', opts:[
+    {l:'SC (Scheduled Caste)',c:1},{l:'ST (Scheduled Tribe)',c:2},
+    {l:'OBC',c:3},{l:'Other',c:4}
+  ]},
+  { ph:2, id:'q17', num:'17', text:'Main source of drinking water', type:'opts', opts:[
+    {l:'Tap water — treated source',c:1},{l:'Tap water — untreated source',c:2},
+    {l:'Covered well',c:3},{l:'Uncovered well',c:4},{l:'Hand pump',c:5},
+    {l:'Tubewell / borehole',c:6},{l:'Spring',c:7},{l:'River/canal',c:8},
+    {l:'Tank/pond/lake',c:9},{l:'Packaged/bottled water',c:10},{l:'Other source',c:0}
+  ]},
+  { ph:2, id:'q18', num:'18', text:'Availability of drinking water', type:'opts', opts:[
+    {l:'Within premises',c:1},{l:'Near premises (< 100 m)',c:2},{l:'Away (500 m+)',c:3}
+  ]},
+  { ph:2, id:'q19', num:'19', text:'Main source of lighting', type:'opts', opts:[
+    {l:'Electricity',c:1},{l:'Solar energy',c:2},{l:'Kerosene',c:3},
+    {l:'Any other oil',c:4},{l:'Any other',c:5},{l:'No lighting',c:6}
+  ]},
+  { ph:2, id:'q20', num:'20', text:'Access to latrine within premises', type:'opts', opts:[
+    {l:'Used only by this household',c:1},{l:'Shared with other households',c:2},
+    {l:'No latrine within premises',c:3}
+  ]},
+  { ph:2, id:'q21', num:'21', text:'Type of latrine facility', type:'opts', opts:[
+    {l:'Flush/pour flush — piped sewer',c:1},{l:'Flush/pour flush — septic tank',c:2},
+    {l:'Flush/pour flush — other system',c:3},{l:'Pit latrine — ventilated',c:4},
+    {l:'Pit latrine — with slab/cover',c:5},{l:'Pit latrine — without slab',c:6},
+    {l:'Night soil into open drain',c:7},{l:'Composting toilet',c:8},{l:'Any other',c:9}
+  ]},
+  { ph:2, id:'q22', num:'22', text:'Waste water outlet connected to:', type:'opts', opts:[
+    {l:'Closed drainage',c:1},{l:'Open drainage',c:2},{l:'No drainage',c:3}
+  ]},
+  { ph:2, id:'q23', num:'23', text:'Bathing facility available within premises', type:'opts', opts:[
+    {l:'Yes — enclosed space with roof',c:1},{l:'Yes — open / without roof',c:2},
+    {l:'No bathing facility',c:3}
+  ]},
+  { ph:2, id:'q24', num:'24', text:'Kitchen / LPG-PNG connection status', type:'opts', opts:[
+    {l:'Has kitchen + LPG/PNG connection',c:1},{l:'Has kitchen — no LPG/PNG',c:2},
+    {l:'Cooks inside/outside — has LPG/PNG',c:3},{l:'Cooks inside/outside — no LPG/PNG',c:4},
+    {l:'No cooking',c:5}
+  ]},
+  { ph:2, id:'q25', num:'25', text:'Main fuel used for cooking', type:'opts', opts:[
+    {l:'Firewood',c:1},{l:'Crop residue',c:2},{l:'Cowdung cake',c:3},
+    {l:'Charcoal',c:4},{l:'LPG/PNG',c:5},{l:'Electricity',c:6},
+    {l:'Biogas',c:7},{l:'Kerosene',c:8},{l:'Any other',c:9},{l:'No cooking',c:0}
+  ]},
+
+  // ── PHASE 3 — Assets & Connectivity ──
+  { ph:3, id:'q26', num:'26', text:'Radio / Transistor', type:'opts', opts:[{l:'Yes',c:1},{l:'No',c:2}]},
+  { ph:3, id:'q27', num:'27', text:'Television (TV) — type of connection', type:'opts', opts:[
+    {l:'Yes — DTH/Dish',c:1},{l:'Yes — Cable connection',c:2},
+    {l:'Yes — Other device',c:3},{l:'No television',c:4}
+  ]},
+  { ph:3, id:'q28', num:'28', text:'Access to internet', type:'opts', opts:[
+    {l:'Yes — mobile/smartphone only',c:1},{l:'Yes — other device only',c:2},
+    {l:'Yes — both mobile & other device',c:3},{l:'No internet access',c:4}
+  ]},
+  { ph:3, id:'q29', num:'29', text:'Telephone / Mobile phone / Smartphone', type:'opts', opts:[
+    {l:'Landline only',c:1},{l:'Mobile only',c:2},{l:'Smartphone only',c:3},
+    {l:'Both landline & mobile',c:4},{l:'No telephone/mobile',c:5}
+  ]},
+  { ph:3, id:'q30', num:'30', text:'Bicycle / Scooter / Motorcycle / Moped', type:'opts', opts:[
+    {l:'Bicycle only',c:1},{l:'Scooter/motorcycle/moped only',c:2},
+    {l:'Both bicycle & two-wheeler',c:3},{l:'None',c:4}
+  ]},
+  { ph:3, id:'q31', num:'31', text:'Car / Jeep / Van', type:'opts', opts:[{l:'Yes',c:1},{l:'No',c:2}]},
+  { ph:3, id:'q32', num:'32', text:'Main cereal consumed in the household', type:'opts', opts:[
+    {l:'Rice',c:1},{l:'Wheat',c:2},{l:'Jowar',c:3},
+    {l:'Bajra',c:4},{l:'Maize',c:5},{l:'Any other',c:6}
+  ]},
+  { ph:3, id:'q33', num:'33', text:'Computer / Laptop', type:'opts', opts:[{l:'Yes',c:1},{l:'No',c:2}]}
+];
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let state = {
+  phase: 0,
+  answers: {},
+  meta: { enumeratorId:'', districtCode:'', blockCode:'', villageCode:'', houseNo:'', hhNo:'' }
+};
+
+let isOnline = navigator.onLine;
+let pendingQueue = [];
+
+// ═══════════════════════════════════════════════════════════════
+// LOCAL STORAGE — OFFLINE PERSISTENCE
+// ═══════════════════════════════════════════════════════════════
+function saveState() {
+  try { localStorage.setItem('census_state', JSON.stringify(state)); } catch(e){}
+}
+function loadState() {
+  try {
+    const s = localStorage.getItem('census_state');
+    if (s) state = JSON.parse(s);
+  } catch(e){}
+}
+function savePending() {
+  try { localStorage.setItem('census_pending', JSON.stringify(pendingQueue)); } catch(e){}
+}
+function loadPending() {
+  try {
+    const p = localStorage.getItem('census_pending');
+    if (p) pendingQueue = JSON.parse(p);
+  } catch(e){}
+}
+function getCompletedCount() {
+  try {
+    const c = localStorage.getItem('census_completed_count');
+    return c ? parseInt(c) : 0;
+  } catch(e){ return 0; }
+}
+function incCompleted() {
+  try { localStorage.setItem('census_completed_count', getCompletedCount() + 1); } catch(e){}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NETWORK STATUS
+// ═══════════════════════════════════════════════════════════════
+function updateNetworkUI() {
+  const badge = document.getElementById('sync-badge');
+  const txt   = document.getElementById('sync-text');
+  badge.className = 'online'.split(' ')[0] + ' ' + (isOnline ? 'online' : 'offline');
+  txt.textContent = isOnline ? 'Online' : 'Offline — saving locally';
+  updatePendingBar();
+}
+
+window.addEventListener('online',  () => { isOnline = true;  updateNetworkUI(); syncPending(); });
+window.addEventListener('offline', () => { isOnline = false; updateNetworkUI(); });
+
+function updatePendingBar() {
+  const bar = document.getElementById('pending-bar');
+  const txt = document.getElementById('pending-count-text');
+  const unsent = pendingQueue.filter(r => r.status === 'pending').length;
+  if (unsent > 0) {
+    bar.classList.add('show');
+    txt.textContent = `📤 ${unsent} record${unsent>1?'s':''} saved locally, pending sync`;
+  } else {
+    bar.classList.remove('show');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SUBMIT / SYNC
+// ═══════════════════════════════════════════════════════════════
+async function submitRecord(record) {
+  if (GAS_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE') return false;
+  try {
+    const resp = await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' }, // avoids CORS preflight
+      body: JSON.stringify(record)
+    });
+    const result = await resp.json();
+    return result.status === 'ok';
+  } catch(e) {
+    return false;
+  }
+}
+
+async function syncPending() {
+  if (!isOnline) return;
+  const unsent = pendingQueue.filter(r => r.status === 'pending');
+  if (unsent.length === 0) return;
+  const btn = document.getElementById('sync-now-btn');
+  if (btn) btn.innerHTML = '<span class="spinner"></span>';
+  let synced = 0;
+  for (let i = 0; i < pendingQueue.length; i++) {
+    if (pendingQueue[i].status === 'pending') {
+      const ok = await submitRecord(pendingQueue[i].data);
+      if (ok) { pendingQueue[i].status = 'sent'; synced++; }
+    }
+  }
+  savePending();
+  updatePendingBar();
+  if (btn) btn.innerHTML = 'Sync Now';
+  if (synced > 0) showToast(`✓ ${synced} record${synced>1?'s':''} synced to sheet`, 'success');
+}
+
+async function handleSubmit() {
+  const record = buildRecord();
+  const btn = document.querySelector('.btn-submit');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Submitting…'; }
+
+  let sentLive = false;
+  if (isOnline) sentLive = await submitRecord(record);
+
+  // Always save locally too
+  pendingQueue.push({ id: record.meta.submissionId, status: sentLive ? 'sent' : 'pending', data: record, ts: Date.now() });
+  savePending();
+  incCompleted();
+  updatePendingBar();
+
+  renderSuccess(sentLive);
+}
+
+function buildRecord() {
+  const id = 'SUB_' + Date.now() + '_' + Math.random().toString(36).slice(2,6).toUpperCase();
+  const coded = {};
+  QUESTIONS.forEach(q => {
+    coded['Q' + q.num] = state.answers[q.id] !== undefined ? state.answers[q.id] : '';
+  });
+  return {
+    meta: { ...state.meta, submissionId: id, timestamp: new Date().toISOString() },
+    answers: coded
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER ENGINE
+// ═══════════════════════════════════════════════════════════════
+function goPhase(p) {
+  state.phase = p;
+  saveState();
+  render();
+  document.getElementById('main').scrollTop = 0;
+}
+
+function selectOpt(qid, code, el) {
+  state.answers[qid] = code;
+  saveState();
+  document.querySelectorAll(`[data-qid="${qid}"]`).forEach(b => b.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+function setMeta(k, v) { state.meta[k] = v; saveState(); }
+
+function render() {
+  // tabs
+  document.querySelectorAll('.ptab').forEach((t,i) => t.classList.toggle('active', i===state.phase));
+  // progress
+  const pcts = [5, 28, 58, 82, 96];
+  document.getElementById('prog-bar').style.width = (pcts[state.phase] || 5) + '%';
+
+  const main = document.getElementById('main');
+  if      (state.phase === 0) main.innerHTML = renderSetup();
+  else if (state.phase === 4) main.innerHTML = renderReview();
+  else                         main.innerHTML = renderQuestions(state.phase);
+}
+
+// ── Setup Screen ──
+function renderSetup() {
+  const totalDone = getCompletedCount();
+  const pendingCount = pendingQueue.filter(r=>r.status==='pending').length;
+  return `
+  <div class="sec-hd">
+    <div class="sec-icon">🏛️</div>
+    <div><div class="sec-title">Household Setup</div><div class="sec-sub">Enter location & household identifiers</div></div>
+  </div>
+  <div class="completed-counter">
+    <div class="cc-item"><div class="cc-num">${totalDone}</div><div class="cc-lbl">Submitted</div></div>
+    <div class="cc-item"><div class="cc-num">${pendingCount}</div><div class="cc-lbl">Pending sync</div></div>
+    <div class="cc-item"><div class="cc-num">${Object.keys(state.answers).length}</div><div class="cc-lbl">Q answered</div></div>
+  </div>
+  <div class="offline-note">
+    <span>📶</span>
+    <span>This app works <strong>offline</strong>. Responses are saved on this device and automatically synced to Google Sheets when internet is available.</span>
+  </div>
+  <div class="q-card">
+    <div class="q-text">Enumerator &amp; Location Details</div>
+    <div class="meta-grid">
+      <div>
+        <div class="meta-lbl">Enumerator ID *</div>
+        <input class="q-input" type="text" placeholder="e.g. EN-0042" value="${state.meta.enumeratorId}" oninput="setMeta('enumeratorId',this.value)">
+      </div>
+      <div>
+        <div class="meta-lbl">District Code *</div>
+        <input class="q-input" type="text" placeholder="e.g. 03" value="${state.meta.districtCode}" oninput="setMeta('districtCode',this.value)">
+      </div>
+      <div>
+        <div class="meta-lbl">Block / Tehsil Code</div>
+        <input class="q-input" type="text" placeholder="e.g. 07" value="${state.meta.blockCode}" oninput="setMeta('blockCode',this.value)">
+      </div>
+      <div>
+        <div class="meta-lbl">Village / Town Code</div>
+        <input class="q-input" type="text" placeholder="e.g. 112" value="${state.meta.villageCode}" oninput="setMeta('villageCode',this.value)">
+      </div>
+      <div>
+        <div class="meta-lbl">Census House No. *</div>
+        <input class="q-input" type="text" placeholder="e.g. 54" value="${state.meta.houseNo}" oninput="setMeta('houseNo',this.value)">
+      </div>
+      <div>
+        <div class="meta-lbl">Household No.</div>
+        <input class="q-input" type="text" placeholder="e.g. 1" value="${state.meta.hhNo}" oninput="setMeta('hhNo',this.value)">
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:4px">
+    <button class="btn btn-view-pending" onclick="renderPendingView()" style="flex:0 0 auto">📋 Saved Records</button>
+    <button class="btn btn-next" onclick="goPhase(1)" style="flex:1">Start Questions ›</button>
+  </div>`;
+}
+
+// ── Questions Screen ──
+function renderQuestions(ph) {
+  const qs = QUESTIONS.filter(q => q.ph === ph);
+  const info = PHASES[ph];
+  let html = `<div class="sec-hd"><div class="sec-icon">${info.icon}</div><div><div class="sec-title">${info.label}</div><div class="sec-sub">${info.desc}</div></div></div>`;
+
+  qs.forEach(q => {
+    const answered = state.answers[q.id] !== undefined && state.answers[q.id] !== '';
+    html += `<div class="q-card">
+      <div class="q-meta">
+        <span class="q-num">Q${q.num}</span>
+        ${answered ? '<span class="q-done">✓ answered</span>' : ''}
+      </div>
+      <div class="q-text">${q.text}</div>`;
+
+    if (q.type === 'opts') {
+      const useSingle = q.opts.length > 5;
+      html += `<div class="opts-grid${useSingle?' single-col':''}">`;
+      q.opts.forEach(o => {
+        const sel = state.answers[q.id] === o.c;
+        html += `<button class="opt-btn${sel?' sel':''}" data-qid="${q.id}" onclick="selectOpt('${q.id}',${o.c},this)">
+          <span class="opt-code">${o.c}</span>${o.l}
+        </button>`;
+      });
+      html += `</div>`;
+    } else if (q.type === 'num') {
+      html += `<input class="q-input" type="number" inputmode="numeric" min="0" placeholder="Enter number" value="${state.answers[q.id]||''}" oninput="state.answers['${q.id}']=parseInt(this.value)||0; saveState()">`;
+    } else {
+      html += `<input class="q-input" type="text" placeholder="Enter name" value="${state.answers[q.id]||''}" oninput="state.answers['${q.id}']=this.value; saveState()">`;
+    }
+    html += `</div>`;
+  });
+
+  html += `<div class="nav-row">
+    <button class="btn btn-back" onclick="goPhase(${ph-1})">‹ Back</button>
+    <button class="btn btn-next" onclick="goPhase(${ph===3?4:ph+1})">${ph===3?'Review ›':'Next ›'}</button>
+  </div>`;
+  return html;
+}
+
+// ── Review Screen ──
+function renderReview() {
+  const answered = Object.keys(state.answers).filter(k => state.answers[k] !== '' && state.answers[k] !== undefined).length;
+  const total = QUESTIONS.length;
+  const pct = Math.round(answered/total*100);
+
+  let rows = '';
+  QUESTIONS.forEach(q => {
+    const val = state.answers[q.id];
+    let label = val !== undefined && val !== '' ? val : '—';
+    let codeTag = '';
+    if (q.type === 'opts' && val !== undefined && val !== '') {
+      const opt = q.opts.find(o => o.c === val);
+      if (opt) { label = opt.l; codeTag = `<span class="r-code">${val}</span>`; }
+    }
+    rows += `<div class="review-row"><span class="rq">Q${q.num}. ${q.text}</span><span class="ra">${label}${codeTag}</span></div>`;
+  });
+
+  const onlineInfo = isOnline
+    ? `<div class="info-note"><span>🌐</span><span>You are online. This record will be sent to Google Sheets immediately.</span></div>`
+    : `<div class="offline-note"><span>📴</span><span>No internet detected. Record will be saved locally and synced automatically when you reconnect.</span></div>`;
+
+  return `
+  <div class="sec-hd"><div class="sec-icon">✅</div><div><div class="sec-title">Review &amp; Submit</div><div class="sec-sub">Orange codes = values recorded in the sheet</div></div></div>
+  <div class="meta-grid">
+    <div class="meta-field"><div class="meta-lbl">Enumerator</div><div class="meta-val">${state.meta.enumeratorId||'—'}</div></div>
+    <div class="meta-field"><div class="meta-lbl">House No.</div><div class="meta-val">${state.meta.houseNo||'—'}</div></div>
+    <div class="meta-field"><div class="meta-lbl">District</div><div class="meta-val">${state.meta.districtCode||'—'}</div></div>
+    <div class="meta-field"><div class="meta-lbl">Household No.</div><div class="meta-val">${state.meta.hhNo||'—'}</div></div>
+  </div>
+  <div style="background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:12px;font-size:12px;color:var(--gray-500)">
+    <strong style="color:var(--gray-900)">${answered}/${total}</strong> questions answered &nbsp;·&nbsp; <strong style="color:${pct<80?'var(--orange)':'var(--green)'}">${pct}% complete</strong>
+  </div>
+  ${onlineInfo}
+  <div class="review-scroll">${rows}</div>
+  <div class="nav-row">
+    <button class="btn btn-back" onclick="goPhase(3)">‹ Edit</button>
+    <button class="btn btn-submit" onclick="handleSubmit()">Submit →</button>
+  </div>`;
+}
+
+// ── Success Screen ──
+function renderSuccess(sentLive) {
+  const main = document.getElementById('main');
+  main.innerHTML = `
+  <div class="success-wrap">
+    <div class="success-icon">${sentLive ? '✓' : '💾'}</div>
+    <div class="success-title">${sentLive ? 'Submitted to Google Sheets' : 'Saved locally'}</div>
+    <div class="success-sub">
+      House ${state.meta.houseNo||'—'} · Household ${state.meta.hhNo||'—'}<br>
+      Enumerator: ${state.meta.enumeratorId||'—'}
+    </div>
+    ${sentLive
+      ? `<div class="success-tag">✓ Row added to Google Sheet</div>`
+      : `<div class="saved-locally-tag">📴 Will sync automatically when online</div>`
+    }
+    <p style="font-size:12px;color:var(--gray-400);margin-bottom:20px">All ${Object.keys(state.answers).length} question codes recorded</p>
+    <button class="btn btn-next" style="max-width:240px;margin:0 auto;display:block" onclick="startNextHousehold()">Next Household ›</button>
+  </div>`;
+  document.getElementById('prog-bar').style.width = '100%';
+}
+
+// ── Pending Records View ──
+function renderPendingView() {
+  const main = document.getElementById('main');
+  if (pendingQueue.length === 0) {
+    main.innerHTML = `<div style="text-align:center;padding:40px 20px;color:var(--gray-400)">
+      <div style="font-size:36px;margin-bottom:12px">📭</div>
+      <div>No saved records yet</div>
+    </div>
+    <div class="nav-row"><button class="btn btn-back" onclick="render()">‹ Back</button></div>`;
+    return;
+  }
+  let items = '';
+  [...pendingQueue].reverse().forEach(r => {
+    const date = new Date(r.ts);
+    const fmt = date.toLocaleDateString('en-IN') + ' ' + date.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+    items += `<div class="pending-item">
+      <div>
+        <div class="pi-info">House ${r.data.meta.houseNo||'?'} · HH ${r.data.meta.hhNo||'?'} · ${r.data.meta.enumeratorId||'?'}</div>
+        <div class="pi-ts">${fmt}</div>
+      </div>
+      <span class="pi-badge ${r.status}">${r.status==='sent'?'✓ Synced':'⏳ Pending'}</span>
+    </div>`;
+  });
+  main.innerHTML = `
+  <div class="sec-hd"><div class="sec-icon">📋</div><div><div class="sec-title">Saved Records</div><div class="sec-sub">${pendingQueue.length} total · ${pendingQueue.filter(r=>r.status==='pending').length} pending sync</div></div></div>
+  ${isOnline && pendingQueue.some(r=>r.status==='pending') ? `<button class="btn btn-next" style="margin-bottom:12px" onclick="syncPending();renderPendingView()">Sync All Now</button>` : ''}
+  <div class="pending-list">${items}</div>
+  <div class="nav-row"><button class="btn btn-back" onclick="render()">‹ Back</button></div>`;
+}
+
+function startNextHousehold() {
+  const prevMeta = { ...state.meta, houseNo:'', hhNo:'' };
+  state = { phase: 0, answers: {}, meta: prevMeta };
+  saveState();
+  render();
+  document.getElementById('main').scrollTop = 0;
+}
+
+// ── Toast ──
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = (type ? type+'-toast' : '') + ' show';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.className = t.className.replace(' show',''), 3000);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+loadState();
+loadPending();
+updateNetworkUI();
+render();
+
+// Auto-sync every 30 seconds if online
+setInterval(() => { if (isOnline) syncPending(); }, 30000);
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(() => {
+    console.log('Service Worker registered — app works offline');
+  }).catch(e => console.log('SW registration failed', e));
+}
+</script>
+</body>
+</html>
