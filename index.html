@@ -276,119 +276,159 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbyTSkPCwZyNjkOhCBKm-iha
 // ═══════════════════════════════════════════════════════════════
 const PHASES = [
   { label:'Setup',    icon:'🏛️', desc:'Location & household identifiers' },
-  { label:'Housing',  icon:'🏠', desc:'Q1–Q10: Building & structure details' },
-  { label:'Amenities',icon:'💧', desc:'Q11–Q25: Water, sanitation & energy' },
+  { label:'Bldg/HH', icon:'🏠', desc:'Col 4–13 & 17: Structure, household head & water source' },
+  { label:'Amenities',icon:'💧', desc:'Q1–Q3 & Q18–Q25: Ownership, water, sanitation & energy' },
   { label:'Assets',   icon:'📱', desc:'Q26–Q33: Devices, vehicles & connectivity' },
   { label:'Review',   icon:'✅', desc:'Verify all entries before submitting' }
 ];
 
 const QUESTIONS = [
-  // ── PHASE 1 — Housing Structure ──
-  { ph:1, id:'q1', num:'1', text:'Ownership status of this house', type:'opts', opts:[
-    {l:'Owned',c:1},{l:'Rented',c:2},{l:'Any other',c:3}
-  ]},
-  { ph:1, id:'q2', num:'2', text:'Number of dwelling rooms (excluding kitchen, bathroom, latrine, store room)', type:'num' },
-  { ph:1, id:'q3', num:'3', text:'Number of married couples living in this household', type:'num' },
+  // ── PHASE 1 — Housing Structure (Page 1 columns: floor/wall/roof/use/condition + household head info) ──
+  // Col 4: Predominant material of Floor
   { ph:1, id:'q4', num:'4', text:'Predominant material of FLOOR', type:'opts', opts:[
-    {l:'Mud / unburnt brick',c:1},{l:'Wood / bamboo',c:2},{l:'Burnt brick',c:3},
+    {l:'Mud',c:1},{l:'Wood / bamboo',c:2},{l:'Burnt brick',c:3},
     {l:'Stone',c:4},{l:'Cement',c:5},{l:'Mosaic / floor tiles',c:6},{l:'Any other',c:7}
   ]},
+  // Col 5: Predominant material of Wall
   { ph:1, id:'q5', num:'5', text:'Predominant material of WALL', type:'opts', opts:[
-    {l:'Grass/thatch/bamboo/mud',c:1},{l:'Plastic/polythene',c:2},{l:'Mud/unburnt brick',c:3},
-    {l:'Stone not packed with mortar',c:4},{l:'Stone packed with mortar',c:5},
-    {l:'G.I./metal/asbestos sheets',c:6},{l:'Burnt brick',c:7},
-    {l:'Concrete',c:8},{l:'Any other',c:9},{l:'Vacant',c:0}
+    {l:'Grass/thatch/bamboo etc.',c:1},{l:'Plastic/polythene',c:2},{l:'Mud/unburnt brick',c:3},
+    {l:'Wood',c:4},{l:'Stone not packed with mortar',c:5},
+    {l:'Stone packed with mortar',c:6},{l:'G.I./metal/asbestos sheets',c:7},
+    {l:'Burnt brick',c:8},{l:'Concrete',c:9},{l:'Any other',c:0}
   ]},
+  // Col 6: Predominant material of Roof
   { ph:1, id:'q6', num:'6', text:'Predominant material of ROOF', type:'opts', opts:[
-    {l:'Grass/thatch/bamboo/wood/mud',c:1},{l:'Plastic/polythene',c:2},
+    {l:'Grass/thatch/bamboo/wood/mud etc.',c:1},{l:'Plastic/polythene',c:2},
     {l:'Hand made tiles',c:3},{l:'Machine made tiles',c:4},{l:'Burnt brick',c:5},
-    {l:'Stone',c:6},{l:'G.I./metal/asbestos sheets',c:7},{l:'Concrete',c:8},{l:'Any other',c:9}
+    {l:'Stone',c:6},{l:'Slate',c:7},{l:'G.I./metal/asbestos sheets',c:8},
+    {l:'Concrete',c:9},{l:'Any other',c:0}
   ]},
+  // Col 7: Use of census house
   { ph:1, id:'q7', num:'7', text:'Use of census house', type:'opts', opts:[
     {l:'Residence',c:1},{l:'Residence-cum-other use',c:2},{l:'Shop/office',c:3},
-    {l:'School/college etc.',c:4},{l:'Hotel/lodge',c:5},{l:'Hospital/dispensary',c:6},
-    {l:'Factory/workshop',c:7},{l:'Place of worship',c:8},
-    {l:'Other non-residential use',c:9},{l:'Vacant',c:0}
+    {l:'School/college etc.',c:4},{l:'Hotel/lodge/guest house',c:5},
+    {l:'Hospital/dispensary etc.',c:6},{l:'Factory/workshop/workshed',c:7},
+    {l:'Place of worship',c:8},{l:'Other non-residential use',c:9},{l:'Vacant',c:0}
   ]},
-  { ph:1, id:'q8', num:'8', text:'Condition of this census house', type:'opts', opts:[
+  // Col 8: Condition of census house (filled only if col 7 = 1 or 2)
+  { ph:1, id:'q8', num:'8', text:'Condition of this census house (fill only if used as Residence)', type:'opts', opts:[
     {l:'Good',c:1},{l:'Livable',c:2},{l:'Dilapidated',c:3}
   ]},
-  { ph:1, id:'q9', num:'9', text:'Name of head of household', type:'text' },
-  { ph:1, id:'q10', num:'10', text:'Total persons normally residing in this household', type:'num' },
-
-  // ── PHASE 2 — Amenities ──
-  { ph:2, id:'q11', num:'11', text:'Sex of head of household', type:'opts', opts:[
-    {l:'Male',c:1},{l:'Female',c:2},{l:'Transgender person',c:3}
+  // Col 10: Total persons normally residing
+  { ph:1, id:'q10', num:'10', text:'Total number of persons normally residing in this household', type:'num' },
+  // Col 9: Household number given separately (meta)
+  // Col 11: Name of head of household
+  { ph:1, id:'q11', num:'11', text:'Name of the head of the household', type:'text' },
+  // Col 12: Sex of head of household
+  { ph:1, id:'q12', num:'12', text:'Sex of head of the household', type:'opts', opts:[
+    {l:'Male',c:1},{l:'Female',c:2},{l:'Others',c:3}
   ]},
-  { ph:2, id:'q12', num:'12', text:'Social category', type:'opts', opts:[
-    {l:'SC (Scheduled Caste)',c:1},{l:'ST (Scheduled Tribe)',c:2},
-    {l:'OBC',c:3},{l:'Other',c:4}
+  // Col 13: Social category of head of household
+  { ph:1, id:'q13', num:'13', text:'Social category of head of the household', type:'opts', opts:[
+    {l:'SC (Scheduled Caste)',c:1},{l:'ST (Scheduled Tribe)',c:2},{l:'Others',c:3}
   ]},
-  { ph:2, id:'q17', num:'17', text:'Main source of drinking water', type:'opts', opts:[
+  // Col 17: Main source of drinking water
+  { ph:1, id:'q17', num:'17', text:'Main source of drinking water', type:'opts', opts:[
     {l:'Tap water — treated source',c:1},{l:'Tap water — untreated source',c:2},
-    {l:'Covered well',c:3},{l:'Uncovered well',c:4},{l:'Hand pump',c:5},
-    {l:'Tubewell / borehole',c:6},{l:'Spring',c:7},{l:'River/canal',c:8},
-    {l:'Tank/pond/lake',c:9},{l:'Packaged/bottled water',c:10},{l:'Other source',c:0}
+    {l:'Well',c:3},{l:'Hand Pump',c:4},
+    {l:'Tubewell / borehole',c:5},{l:'Spring',c:6},{l:'River/canal',c:7},
+    {l:'Tank/pond/lake',c:8},{l:'Packaged/bottled water',c:9},{l:'Other sources',c:0}
   ]},
-  { ph:2, id:'q18', num:'18', text:'Availability of drinking water', type:'opts', opts:[
-    {l:'Within premises',c:1},{l:'Near premises (< 100 m)',c:2},{l:'Away (500 m+)',c:3}
+
+  // ── PHASE 2 — Amenities (Side A of Page 2) ──
+  // Q1: Ownership status
+  { ph:2, id:'q1', num:'1', text:'Ownership status of this house', type:'opts', opts:[
+    {l:'Owned',c:1},{l:'Rented',c:2},{l:'Any other',c:3}
   ]},
+  // Q2: Number of dwelling rooms
+  { ph:2, id:'q2', num:'2', text:'Number of dwelling rooms (excluding kitchen, bathroom, latrine, store room, passageway and verandah)', type:'num' },
+  // Q3: Number of married couples
+  { ph:2, id:'q3', num:'3', text:'Number of married couples living in this household', type:'num' },
+  // Q18: Availability of drinking water
+  { ph:2, id:'q18', num:'18', text:'Availability of drinking water — how far from the premises?', type:'opts', opts:[
+    {l:'Within premises',c:1},{l:'Near the premises (within 100 m in Urban / 500 m in Rural)',c:2},{l:'Away',c:3}
+  ]},
+  // Q19: Main source of lighting
   { ph:2, id:'q19', num:'19', text:'Main source of lighting', type:'opts', opts:[
     {l:'Electricity',c:1},{l:'Solar energy',c:2},{l:'Kerosene',c:3},
     {l:'Any other oil',c:4},{l:'Any other',c:5},{l:'No lighting',c:6}
   ]},
-  { ph:2, id:'q20', num:'20', text:'Access to latrine within premises', type:'opts', opts:[
+  // Q20: Access to latrine
+  { ph:2, id:'q20', num:'20', text:'Access to latrine within the premises', type:'opts', opts:[
     {l:'Used only by this household',c:1},{l:'Shared with other households',c:2},
     {l:'No latrine within premises',c:3}
   ]},
-  { ph:2, id:'q21', num:'21', text:'Type of latrine facility', type:'opts', opts:[
-    {l:'Flush/pour flush — piped sewer',c:1},{l:'Flush/pour flush — septic tank',c:2},
-    {l:'Flush/pour flush — other system',c:3},{l:'Pit latrine — ventilated',c:4},
-    {l:'Pit latrine — with slab/cover',c:5},{l:'Pit latrine — without slab',c:6},
-    {l:'Night soil into open drain',c:7},{l:'Composting toilet',c:8},{l:'Any other',c:9}
+  // Q21: Type of latrine (if col 20 = 1 or 2)
+  { ph:2, id:'q21', num:'21', text:'If access to latrine — type of latrine', type:'opts', opts:[
+    {l:'Flush/pour flush — piped sewer system',c:1},{l:'Flush/pour flush — septic tank',c:2},
+    {l:'Flush/pour flush — other system',c:3},{l:'Pit latrine — ventilated improved',c:4},
+    {l:'Pit latrine — with slab/cover',c:5},{l:'Pit latrine — without slab/open',c:6},
+    {l:'Night soil disposed into open drain',c:7},{l:'Composting toilet',c:8},{l:'Any other',c:9}
   ]},
+  // Q22: Waste water outlet
   { ph:2, id:'q22', num:'22', text:'Waste water outlet connected to:', type:'opts', opts:[
     {l:'Closed drainage',c:1},{l:'Open drainage',c:2},{l:'No drainage',c:3}
   ]},
-  { ph:2, id:'q23', num:'23', text:'Bathing facility available within premises', type:'opts', opts:[
-    {l:'Yes — enclosed space with roof',c:1},{l:'Yes — open / without roof',c:2},
-    {l:'No bathing facility',c:3}
+  // Q23: Bathing facility
+  { ph:2, id:'q23', num:'23', text:'Bathing facility available within the premises', type:'opts', opts:[
+    {l:'Yes — Bathroom / Exclusive (with roof)',c:1},{l:'Yes — Enclosure without roof',c:2},
+    {l:'No bathing facility within premises',c:3}
   ]},
-  { ph:2, id:'q24', num:'24', text:'Kitchen / LPG-PNG connection status', type:'opts', opts:[
-    {l:'Has kitchen + LPG/PNG connection',c:1},{l:'Has kitchen — no LPG/PNG',c:2},
-    {l:'Cooks inside/outside — has LPG/PNG',c:3},{l:'Cooks inside/outside — no LPG/PNG',c:4},
-    {l:'No cooking',c:5}
+  // Q24: Availability of kitchen and LPG/PNG connection
+  { ph:2, id:'q24', num:'24', text:'Availability of kitchen and LPG/PNG connection', type:'opts', opts:[
+    {l:'Cooking in kitchen — Has LPG/PNG connection',c:1},
+    {l:'Cooking in kitchen — Doesn\'t have LPG/PNG',c:2},
+    {l:'Cooking inside houses, not in kitchen — Has LPG/PNG',c:3},
+    {l:'Cooking in open / outside house — Has LPG/PNG',c:4},
+    {l:'Doesn\'t have LPG/PNG connection',c:5},
+    {l:'No cooking',c:6}
   ]},
+  // Q25: Main fuel used for cooking
   { ph:2, id:'q25', num:'25', text:'Main fuel used for cooking', type:'opts', opts:[
     {l:'Firewood',c:1},{l:'Crop residue',c:2},{l:'Cowdung cake',c:3},
-    {l:'Charcoal',c:4},{l:'LPG/PNG',c:5},{l:'Electricity',c:6},
+    {l:'Coal/Lignite/Charcoal',c:4},{l:'LPG/PNG',c:5},{l:'Electricity',c:6},
     {l:'Biogas',c:7},{l:'Kerosene',c:8},{l:'Any other',c:9},{l:'No cooking',c:0}
   ]},
 
   // ── PHASE 3 — Assets & Connectivity ──
-  { ph:3, id:'q26', num:'26', text:'Radio / Transistor', type:'opts', opts:[{l:'Yes',c:1},{l:'No',c:2}]},
-  { ph:3, id:'q27', num:'27', text:'Television (TV) — type of connection', type:'opts', opts:[
+  // Q26: Radio/Transistor
+  { ph:3, id:'q26', num:'26', text:'Radio / Transistor — does the household have one?', type:'opts', opts:[
+    {l:'Yes — Traditional radio set',c:1},{l:'Yes — On mobile/smartphone',c:2},
+    {l:'Yes — On any other device',c:3},{l:'No',c:4}
+  ]},
+  // Q27: Television
+  { ph:3, id:'q27', num:'27', text:'Television / DTH / Cable / Dish connection', type:'opts', opts:[
     {l:'Yes — DTH/Dish',c:1},{l:'Yes — Cable connection',c:2},
-    {l:'Yes — Other device',c:3},{l:'No television',c:4}
+    {l:'Yes — Any other device',c:3},{l:'No',c:4}
   ]},
+  // Q28: Internet access
   { ph:3, id:'q28', num:'28', text:'Access to internet', type:'opts', opts:[
-    {l:'Yes — mobile/smartphone only',c:1},{l:'Yes — other device only',c:2},
-    {l:'Yes — both mobile & other device',c:3},{l:'No internet access',c:4}
+    {l:'Yes — On mobile/smartphone only',c:1},{l:'Yes — On any other device only',c:2},
+    {l:'Yes — On both mobile & other device',c:3},{l:'No internet access',c:4}
   ]},
-  { ph:3, id:'q29', num:'29', text:'Telephone / Mobile phone / Smartphone', type:'opts', opts:[
+  // Q29: Telephone/Mobile phone
+  { ph:3, id:'q29', num:'29', text:'Telephone and Mobile Phone / Smartphone', type:'opts', opts:[
     {l:'Landline only',c:1},{l:'Mobile only',c:2},{l:'Smartphone only',c:3},
-    {l:'Both landline & mobile',c:4},{l:'No telephone/mobile',c:5}
+    {l:'Open basic mobile',c:4},{l:'Both landline & mobile/smartphone',c:5},{l:'No',c:6}
   ]},
-  { ph:3, id:'q30', num:'30', text:'Bicycle / Scooter / Motorcycle / Moped', type:'opts', opts:[
+  // Q30: Bicycle/Scooter/Motorcycle/Moped
+  { ph:3, id:'q30', num:'30', text:'Bicycle and Scooter / Motorcycle / Moped', type:'opts', opts:[
     {l:'Bicycle only',c:1},{l:'Scooter/motorcycle/moped only',c:2},
-    {l:'Both bicycle & two-wheeler',c:3},{l:'None',c:4}
+    {l:'Both bicycle & scooter/motorcycle',c:3},{l:'More',c:4},{l:'None',c:5}
   ]},
-  { ph:3, id:'q31', num:'31', text:'Car / Jeep / Van', type:'opts', opts:[{l:'Yes',c:1},{l:'No',c:2}]},
+  // Q31: Car/Jeep/Van
+  { ph:3, id:'q31', num:'31', text:'Car / Jeep / Van — does the household have one?', type:'opts', opts:[
+    {l:'Yes',c:1},{l:'No',c:2}
+  ]},
+  // Q32: Main cereal consumed
   { ph:3, id:'q32', num:'32', text:'Main cereal consumed in the household', type:'opts', opts:[
     {l:'Rice',c:1},{l:'Wheat',c:2},{l:'Jowar',c:3},
-    {l:'Bajra',c:4},{l:'Maize',c:5},{l:'Any other',c:6}
+    {l:'Bajra',c:4},{l:'Maize',c:5},{l:'Any other cereal',c:6}
   ]},
-  { ph:3, id:'q33', num:'33', text:'Computer / Laptop', type:'opts', opts:[{l:'Yes',c:1},{l:'No',c:2}]}
+  // Q33: Computer/Laptop
+  { ph:3, id:'q33', num:'33', text:'Computer / Laptop — does the household have one?', type:'opts', opts:[
+    {l:'Yes',c:1},{l:'No',c:2}
+  ]}
 ];
 
 // ═══════════════════════════════════════════════════════════════
@@ -617,6 +657,12 @@ function renderQuestions(ph) {
   const info = PHASES[ph];
   let html = `<div class="sec-hd"><div class="sec-icon">${info.icon}</div><div><div class="sec-title">${info.label}</div><div class="sec-sub">${info.desc}</div></div></div>`;
 
+  if (ph === 1) {
+    html += `<div class="info-note"><span>📋</span><span><strong>Page 1 — Houselisting Schedule</strong>: These questions correspond to columns 4–13 &amp; 17 of the Census House listing sheet (Floor, Wall, Roof, Use, Condition, Head of HH info &amp; Drinking Water source).</span></div>`;
+  }
+  if (ph === 2) {
+    html += `<div class="info-note"><span>📋</span><span><strong>Page 2 — Side A</strong>: Questions 1–3 (Ownership, Rooms, Married Couples) and Q18–Q25 (Water availability, Sanitation &amp; Energy). Q17 (Water source) is recorded in Page 1.</span></div>`;
+  }
   qs.forEach(q => {
     const answered = state.answers[q.id] !== undefined && state.answers[q.id] !== '';
     html += `<div class="q-card">
@@ -771,10 +817,11 @@ render();
 // Auto-sync every 30 seconds if online
 setInterval(() => { if (isOnline) syncPending(); }, 30000);
 
-// Register service worker
+// Register service worker — scope set to subfolder for GitHub Pages compatibility
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').then(() => {
-    console.log('Service Worker registered — app works offline');
+  const swScope = location.pathname.replace(/\/[^/]*$/, '/') || '/';
+  navigator.serviceWorker.register('./sw.js', { scope: swScope }).then(reg => {
+    console.log('Service Worker registered — scope:', reg.scope);
   }).catch(e => console.log('SW registration failed', e));
 }
 </script>

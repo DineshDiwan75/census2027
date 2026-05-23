@@ -1,11 +1,12 @@
 // Census 2027 — Service Worker
 // Caches the app for full offline use
 
-const CACHE_NAME = 'census2027-v1';
+const CACHE_NAME = 'census2027-v2';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './sw.js'
 ];
 
 // Install: cache all assets
